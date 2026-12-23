@@ -1,0 +1,8 @@
+langchain-core
+langchain-google-genai
+langgraph
+PyGithub
+python-dotenv
+flask
+flask-limiter
+gunicorn

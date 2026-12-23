@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<!--
+  Redline — AI pull request review
+  Copyright (c) 2026 Rihaab Manzur Wadekar. All rights reserved.
+  Frontend design and code written for this project by Rihaab Manzur Wadekar.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Rihaab Manzur Wadekar">
+<meta name="copyright" content="Copyright 2026 Rihaab Manzur Wadekar. All rights reserved.">
+<title>Redline · AI pull request review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F8FB; --panel: #FFFFFF; --ink: #121A2B; --muted: #5E6A80; --line: #E3E7EF; --hover: #EEF1F7;
+  --red: #D92D43; --red-soft: #FDECEF;
+  --green: #17803F; --green-soft: #E3F5EA;
+  --amber: #A15C00; --amber-soft: #FCF1DC;
+  --shadow: 0 1px 2px rgba(18,26,43,.04), 0 12px 32px -12px rgba(18,26,43,.14);
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #0F1522; --panel: #151C2C; --ink: #EAEFF8; --muted: #98A3BA; --line: #263049; --hover: #1D2640;
+  --red: #FF5A6E; --red-soft: #3A1F2B;
+  --green: #4FD08E; --green-soft: #15342A;
+  --amber: #F0B35A; --amber-soft: #3A2E17;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -12px rgba(0,0,0,.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1522; --panel: #151C2C; --ink: #EAEFF8; --muted: #98A3BA; --line: #263049; --hover: #1D2640;
+    --red: #FF5A6E; --red-soft: #3A1F2B;
+    --green: #4FD08E; --green-soft: #15342A;
+    --amber: #F0B35A; --amber-soft: #3A2E17;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -12px rgba(0,0,0,.6);
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+
+header {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+.brand svg { width: 22px; height: 22px; }
+.brand .by { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--line); }
+@media (max-width: 420px) { .brand .by { display: none; } }
+#theme {
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink);
+  background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+#theme:hover { background: var(--hover); }
+
+main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 72px 24px 56px; }
+.hero h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; font-weight: 800; letter-spacing: -0.04em; max-width: 14em; }
+.hero p { margin-top: 16px; font-size: 18px; color: var(--muted); max-width: 34em; }
+
+.bar {
+  margin-top: 36px; display: flex; gap: 8px; padding: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+}
+.bar:focus-within { border-color: var(--ink); }
+.bar input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink); background: none; border: 0; padding: 12px 14px; }
+.bar input:focus-visible { outline: none; }
+.bar input::placeholder { color: var(--muted); }
+.bar button {
+  font: inherit; font-weight: 600; font-size: 15px; color: #fff; background: var(--red);
+  border: 0; border-radius: 10px; padding: 0 22px; cursor: pointer; white-space: nowrap;
+}
+:root[data-theme="dark"] .bar button { color: #1A0B12; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar button { color: #1A0B12; } }
+.bar button:hover:not(:disabled) { filter: brightness(.93); }
+.bar button:disabled { opacity: .55; cursor: progress; }
+.hint { margin-top: 10px; font-size: 13px; color: var(--muted); padding-left: 4px; }
+@media (max-width: 560px) { .bar { flex-direction: column; } .bar button { padding: 12px; } main { padding-top: 44px; } }
+
+.steps { list-style: none; padding: 0; margin: 48px 0 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
+.step { position: relative; padding-top: 24px; padding-right: 12px; font-size: 14px; color: var(--muted); }
+.step .dot { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); z-index: 1; }
+.step::after { content: ""; position: absolute; top: 5px; left: 18px; right: 6px; height: 2px; background: var(--line); }
+.step:last-child::after { display: none; }
+.step .lbl { display: block; font-weight: 500; }
+.step .state { display: block; font-size: 12px; min-height: 18px; }
+.step.active { color: var(--ink); }
+.step.active .dot { border-color: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
+.step.done { color: var(--ink); }
+.step.done .dot { background: var(--green); border-color: var(--green); }
+.step.done::after { background: var(--green); }
+.step.error { color: var(--red); }
+.step.error .dot { background: var(--red); border-color: var(--red); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--hover); } }
+@media (prefers-reduced-motion: reduce) { .step.active .dot { animation: none; } }
+.steps-note { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+@media (max-width: 640px) {
+  .steps { grid-template-columns: 1fr; gap: 10px; }
+  .step { padding: 0 0 0 26px; }
+  .step::after { display: none; }
+  .step .dot { top: 4px; }
+}
+
+.sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+.empty { padding: 56px 32px; text-align: center; }
+.empty h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.empty p { color: var(--muted); margin-top: 6px; }
+.empty code { display: inline-block; margin-top: 18px; padding: 8px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+
+.sheet-head { padding: 28px 32px 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.pr-title { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.pr-meta { font-size: 14px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+.verdict { padding: 7px 16px; font-size: 14px; font-weight: 600; border-radius: 999px; white-space: nowrap; }
+.verdict.approve { color: var(--green); background: var(--green-soft); }
+.verdict.changes { color: var(--red); background: var(--red-soft); }
+.verdict.pending { color: var(--muted); background: var(--hover); }
+
+.errbox { margin: 0 32px 16px; padding: 12px 16px; background: var(--red-soft); color: var(--red); border-radius: 12px; font-weight: 500; font-size: 15px; }
+
+.tabs { display: inline-flex; gap: 4px; margin: 0 32px; padding: 4px; background: var(--hover); border-radius: 12px; flex-wrap: wrap; }
+.tab { font: inherit; font-size: 14px; font-weight: 500; color: var(--muted); background: none; border: 0; border-radius: 9px; padding: 7px 14px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.badge { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.badge.pass { background: var(--green-soft); color: var(--green); }
+.badge.warn { background: var(--amber-soft); color: var(--amber); }
+.badge.fail { background: var(--red-soft); color: var(--red); }
+.badge.wait { background: var(--bg); color: var(--muted); }
+
+.panel { padding: 20px 32px 36px; }
+.panel-tools { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.ghost { font: inherit; font-size: 13px; font-weight: 500; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.ghost:hover { color: var(--ink); background: var(--hover); }
+
+.prose { font-size: 16px; line-height: 1.7; max-width: 72ch; }
+.prose h1, .prose h2, .prose h3, .prose h4 { line-height: 1.3; letter-spacing: -0.015em; margin: 26px 0 8px; font-weight: 700; }
+.prose h1 { font-size: 22px; } .prose h2 { font-size: 19px; } .prose h3 { font-size: 17px; } .prose h4 { font-size: 16px; }
+.prose p { margin: 10px 0; }
+.prose ul, .prose ol { margin: 10px 0 10px 22px; }
+.prose li { margin: 5px 0; }
+.prose code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .85em; background: var(--hover); padding: 2px 6px; border-radius: 6px; }
+.prose pre { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; margin: 14px 0; }
+.prose pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; }
+.prose strong { font-weight: 600; }
+
+footer { border-top: 1px solid var(--line); padding: 20px 28px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--red)"/><path d="M7 17 17 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span>Redline</span>
+    <span class="by">by Rihaab Wadekar</span>
+  </div>
+  <button id="theme" type="button" aria-label="Switch between light and dark theme">Theme</button>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Catch problems before you merge.</h1>
+    <p>Paste a pull request link. Three AI reviewers read the changes at the same time and check for bugs, style slips and security holes.</p>
+  </section>
+
+  <form class="bar" id="form" autocomplete="off">
+    <input id="prUrl" type="url" required aria-label="Pull request link" placeholder="https://github.com/owner/repo/pull/1">
+    <button id="go" type="submit">Review pull request</button>
+  </form>
+  <p class="hint">Public repos work with any token. Private repos need a token with repo access.</p>
+
+  <ol class="steps" aria-label="Review progress" aria-live="polite">
+    <li class="step" id="s-fetch"><span class="dot"></span><span class="lbl">Read pull request</span><span class="state"></span></li>
+    <li class="step" id="s-bugs"><span class="dot"></span><span class="lbl">Bugs</span><span class="state"></span></li>
+    <li class="step" id="s-style"><span class="dot"></span><span class="lbl">Style</span><span class="state"></span></li>
+    <li class="step" id="s-security"><span class="dot"></span><span class="lbl">Security</span><span class="state"></span></li>
+    <li class="step" id="s-summary"><span class="dot"></span><span class="lbl">Summary</span><span class="state"></span></li>
+  </ol>
+  <p class="steps-note">Bugs, style and security run at the same time.</p>
+
+  <section class="sheet" aria-label="Review results">
+    <div class="empty" id="empty">
+      <h2>No review yet</h2>
+      <p>Results appear here as each reviewer finishes.</p>
+      <code>github.com/owner/repo/pull/123</code>
+    </div>
+
+    <div id="result" hidden>
+      <div class="sheet-head">
+        <div>
+          <div class="pr-title" id="prTitle"></div>
+          <div class="pr-meta" id="prMeta"></div>
+        </div>
+        <span class="verdict pending" id="verdict">Review in progress</span>
+      </div>
+      <div class="errbox" id="errbox" hidden></div>
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="tab" role="tab" data-tab="report" aria-selected="true">Summary <span class="badge wait" id="b-report">waiting</span></button>
+        <button class="tab" role="tab" data-tab="bugs" aria-selected="false">Bugs <span class="badge wait" id="b-bugs">waiting</span></button>
+        <button class="tab" role="tab" data-tab="style" aria-selected="false">Style <span class="badge wait" id="b-style">waiting</span></button>
+        <button class="tab" role="tab" data-tab="security" aria-selected="false">Security <span class="badge wait" id="b-security">waiting</span></button>
+      </div>
+      <div class="panel" role="tabpanel">
+        <div class="panel-tools"><button class="ghost" id="copy" type="button">Copy this tab</button></div>
+        <div class="prose" id="prose"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>&copy; 2026 Rihaab Manzur Wadekar. All rights reserved.</span>
+  <span>Redline is built and designed by Rihaab Manzur Wadekar.</span>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const STEPS = ['fetch', 'bugs', 'style', 'security', 'summary'];
+const NODE_TO_STEP = { fetch_pr_data: 'fetch', review_bugs: 'bugs', review_style: 'style', review_security: 'security', summarize: 'summary' };
+let data, current;
+
+/* Gemini can return text as a plain string or as a list of content blocks */
+function txt(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) return v.map(txt).join('');
+  if (typeof v === 'object') return v.text || '';
+  return String(v);
+}
+
+function setStep(name, state) {
+  const el = $('s-' + name);
+  el.classList.remove('active', 'done', 'error');
+  if (state) el.classList.add(state);
+  el.querySelector('.state').textContent = { active: 'working', done: 'done', error: 'failed' }[state] || '';
+}
+function resetSteps() { STEPS.forEach(s => setStep(s, null)); }
+
+/* ---------- reading a review's severity ---------- */
+function score(text) {
+  if (text === null || text === undefined) return { cls: 'wait', label: 'waiting', n: 0 };
+  const t = text.toLowerCase();
+  if (t.startsWith('skipped')) return { cls: 'wait', label: 'skipped', n: 0 };
+  if (/(no bugs|no issues|no correctness|no style|no vulnerabilit|no security|code looks correct)/.test(t))
+    return { cls: 'pass', label: 'no issues', n: 0 };
+  const n = Math.max((text.match(/###\s|####\s|\d+\.\s+\*\*/g) || []).length, 1);
+  if (/critical|high/.test(t.replace(/\*\*severity\*\*/g, '')) && /\*\*severity\*\*[^\n]*(critical|high)/i.test(text))
+    return { cls: 'fail', label: n + (n === 1 ? ' serious' : ' issues'), n };
+  if (/\*\*severity\*\*[^\n]*(major|medium)/i.test(text))
+    return { cls: 'warn', label: n + (n === 1 ? ' issue' : ' issues'), n };
+  return { cls: 'warn', label: n + (n === 1 ? ' note' : ' notes'), n };
+}
+
+/* ---------- tiny, safe markdown renderer ---------- */
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function inline(s) {
+  return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+function md(src) {
+  const lines = src.split('\n'); let out = '', list = null, code = null;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  for (const raw of lines) {
+    if (raw.trim().startsWith('```')) {
+      if (code === null) { close(); code = []; } else { out += '<pre><code>' + esc(code.join('\n')) + '</code></pre>'; code = null; }
+      continue;
+    }
+    if (code !== null) { code.push(raw); continue; }
+    let m;
+    if ((m = raw.match(/^(#{1,4})\s+(.*)/))) { close(); out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
+    else if ((m = raw.match(/^\s*[-*]\s+(.*)/))) { if (list !== 'ul') { close(); out += '<ul>'; list = 'ul'; } out += `<li>${inline(m[1])}</li>`; }
+    else if ((m = raw.match(/^\s*\d+\.\s+(.*)/))) { if (list !== 'ol') { close(); out += '<ol>'; list = 'ol'; } out += `<li>${inline(m[1])}</li>`; }
+    else if (raw.trim() === '') { close(); }
+    else { close(); out += `<p>${inline(raw)}</p>`; }
+  }
+  close();
+  if (code !== null) out += '<pre><code>' + esc(code.join('\n')) + '</code></pre>';
+  return out;
+}
+
+/* ---------- rendering ---------- */
+function showTab(name) {
+  current = name;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === name));
+  const text = data[name];
+  $('prose').innerHTML = text ? md(text)
+    : `<p style="color:var(--muted)">${name === 'report' ? 'The summary is written after all three reviewers finish.' : 'This reviewer is still reading the changes.'}</p>`;
+}
+function refreshBadges() {
+  for (const k of ['bugs', 'style', 'security']) {
+    const s = score(data[k]); const b = $('b-' + k);
+    b.className = 'badge ' + s.cls; b.textContent = s.label;
+  }
+  const r = $('b-report');
+  r.className = 'badge ' + (data.report ? 'pass' : 'wait'); r.textContent = data.report ? 'ready' : 'waiting';
+}
+function refreshVerdict() {
+  const v = $('verdict');
+  const parts = ['bugs', 'style', 'security'].map(k => score(data[k]));
+  if (parts.some(p => p.cls === 'wait') || !data.report) { v.className = 'verdict pending'; v.textContent = 'Review in progress'; return; }
+  const bad = parts.some(p => p.cls === 'fail' || p.cls === 'warn');
+  v.className = 'verdict ' + (bad ? 'changes' : 'approve');
+  v.textContent = bad ? 'Changes requested' : 'Looks good to merge';
+}
+function render() { refreshBadges(); refreshVerdict(); showTab(current); }
+
+/* ---------- stream handling ---------- */
+function handleEvent(ev) {
+  const { node, status, data: d } = ev;
+  if (node === '__end__') { $('go').disabled = false; $('go').textContent = 'Review pull request'; return; }
+  if (status === 'error') {
+    $('errbox').hidden = false;
+    $('errbox').textContent = (d && d.error) || 'Something went wrong. Check the terminal running app.py for details.';
+    const step = NODE_TO_STEP[node];
+    if (step) setStep(step, 'error');
+    if (node === '__error__') { $('go').disabled = false; $('go').textContent = 'Review pull request'; STEPS.forEach(s => { if ($('s-' + s).classList.contains('active')) setStep(s, 'error'); }); }
+    return;
+  }
+  if (node === 'fetch_pr_data') {
+    setStep('fetch', 'done');
+    ['bugs', 'style', 'security'].forEach(s => setStep(s, 'active'));
+    $('prTitle').textContent = d.pr_title || 'Untitled pull request';
+    $('prMeta').textContent = (d.files_count || 0) + (d.files_count === 1 ? ' file changed' : ' files changed');
+  } else if (['review_bugs', 'review_style', 'review_security'].includes(node)) {
+    const key = node.replace('review_', '');
+    data[key] = txt(d.review);
+    setStep(key, 'done');
+    if (['bugs', 'style', 'security'].every(k => $('s-' + k).classList.contains('done'))) setStep('summary', 'active');
+  } else if (node === 'summarize') {
+    data.report = txt(d.report);
+    setStep('summary', 'done');
+  }
+  render();
+}
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const url = $('prUrl').value.trim();
+  data = { bugs: null, style: null, security: null, report: null };
+  current = 'report';
+  resetSteps(); setStep('fetch', 'active');
+  $('empty').hidden = true; $('result').hidden = false; $('errbox').hidden = true;
+  $('prTitle').textContent = 'Reading pull request…'; $('prMeta').textContent = url;
+  $('go').disabled = true; $('go').textContent = 'Reviewing…';
+  render();
+
+  fetch('/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pr_url: url }) })
+    .then(async res => {
+      if (!res.ok) {
+        let msg = 'The server refused this request (' + res.status + ').';
+        try { msg = (await res.json()).error || msg; } catch (_) {}
+        throw new Error(msg);
+      }
+      const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split('\n\n'); buf = parts.pop();
+        for (const p of parts) {
+          if (!p.startsWith('data: ')) continue;
+          try { handleEvent(JSON.parse(p.slice(6))); } catch (err) { console.error('Redline: could not handle event', err, p); }
+        }
+      }
+    })
+    .catch(err => {
+      $('errbox').hidden = false;
+      $('errbox').textContent = err.message;
+      $('go').disabled = false; $('go').textContent = 'Review pull request';
+    });
+});
+
+$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) showTab(t.dataset.tab); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(data[current] || ''); $('copy').textContent = 'Copied'; }
+  catch (_) { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy this tab', 1500);
+});
+
+/* ---------- theme toggle ---------- */
+(function () {
+  const root = document.documentElement;
+  const saved = (() => { try { return localStorage.getItem('redline-theme'); } catch (_) { return null; } })();
+  if (saved) root.setAttribute('data-theme', saved);
+  $('theme').addEventListener('click', () => {
+    const isDark = root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = isDark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('redline-theme', next); } catch (_) {}
+  });
+})();
+</script>
+</body>
+</html>
